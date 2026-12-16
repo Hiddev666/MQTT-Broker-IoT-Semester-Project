@@ -1,0 +1,32 @@
+# Dependencies / build artifacts
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Git / editor / OS
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+
+# Runtime data (persist via volume, do not bake into image)
+sessions
+*.log
+
+# Tests & local docs not needed in runtime image
+test
+agents
+
+# Docker files themselves
+Dockerfile
+.dockerignore
+docker-compose.yml
+docker-compose.yaml

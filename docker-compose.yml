@@ -1,0 +1,38 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smart-package-box
+    restart: unless-stopped
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Zero-config defaults so `docker compose up --build -d` works out of the box.
+      # Override any of these in a .env file for real deployment.
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 3000
+      MQTT_HOST: 0.0.0.0
+      MQTT_PORT: 1883
+      MQTT_WS_ENABLED: ${MQTT_WS_ENABLED:-false}
+      MQTT_WS_PORT: 8083
+      MQTT_WS_PATH: ${MQTT_WS_PATH:-/mqtt}
+      SESSION_DIR: /app/sessions
+      # Broker auth is required when NODE_ENV=production; these defaults make the
+      # container boot without extra config. CHANGE THEM before exposing publicly.
+      MQTT_USERNAME: ${MQTT_USERNAME:-iot}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-iot-secret-change-me}
+      # OTP hash secret (change this in production).
+      OTP_HASH_SECRET: ${OTP_HASH_SECRET:-change-me-to-a-long-random-string}
+    ports:
+      - "${HTTP_PORT:-3000}:3000"        # HTTP API + dashboard
+      - "${MQTT_TCP_PORT:-1883}:1883"    # MQTT TCP
+      - "${MQTT_WS_PORT:-8083}:8083"     # MQTT over WebSocket (optional)
+    volumes:
+      # Persist WhatsApp/Baileys auth state across container restarts
+      - sessions_data:/app/sessions
+
+volumes:
+  sessions_data:

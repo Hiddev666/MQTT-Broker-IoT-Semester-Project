@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="id" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Smart Package Box — Control Center</title>
+    <meta name="description" content="Dashboard Smart Package Box: OTP, solenoid, load cell, dan notifikasi WhatsApp." />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="min-h-full">
+    <div class="mx-auto flex min-h-screen max-w-7xl flex-col gap-6 px-4 py-6 lg:px-8">
+      <!-- ================= HEADER ================= -->
+      <header class="panel flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z" />
+              <path d="M3 8.5V16l9 4.5V13" />
+              <path d="M21 8.5V16l-9 4.5" />
+              <path d="M7.5 10.8v5.4" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight text-white">Smart Package Box</h1>
+            <p class="text-xs text-slate-400">OTP · Solenoid · Load Cell · WhatsApp</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="broker-badge" class="badge badge-muted">Broker —</span>
+          <span id="whatsapp-badge" class="badge badge-muted">WhatsApp —</span>
+          <label class="sr-only" for="device-select">Pilih device</label>
+          <select id="device-select" class="input w-auto min-w-[13rem] py-1.5">
+            <option value="">Memuat device…</option>
+          </select>
+          <button id="settings-btn" class="btn btn-ghost" type="button" title="Pengaturan API key">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+            </svg>
+            <span class="hidden sm:inline">API Key</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ================= BANNERS ================= -->
+      <div id="api-banner" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <span id="api-banner-text">API key belum diisi. Sebagian data tidak bisa dimuat.</span>
+          <button id="api-banner-btn" class="btn btn-ghost btn-sm" type="button">Isi API key</button>
+        </div>
+      </div>
+
+      <div id="wa-banner" class="hidden rounded-2xl border border-sky-500/40 bg-sky-500/10 px-4 py-3 text-sm text-sky-200">
+        WhatsApp belum terhubung. Notifikasi paket tetap dicatat dan bisa dikirim ulang.
+      </div>
+
+      <div id="offline-banner" class="hidden rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+        Device terpilih sedang offline. Perintah dikirim tetap akan diantrekan broker MQTT.
+      </div>
+
+      <!-- ================= MAIN ================= -->
+      <main class="flex-1 space-y-6">
+        <!-- Ringkasan -->
+        <section class="grid gap-4 md:grid-cols-3">
+          <article class="card">
+            <div class="flex items-start justify-between gap-3">
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Berat Load Cell</p>
+              <span id="device-online-badge" class="badge badge-muted">—</span>
+            </div>
+            <p class="mt-3 flex items-baseline gap-1">
+              <span id="weight-value" class="text-4xl font-bold tracking-tight text-white">—</span>
+              <span id="weight-unit" class="text-sm font-semibold text-slate-400">g</span>
+            </p>
+            <dl class="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-400">
+              <div>
+                <dt class="uppercase tracking-wide">Raw ADC</dt>
+                <dd id="weight-raw" class="mono text-slate-200">—</dd>
+              </div>
+              <div>
+                <dt class="uppercase tracking-wide">Update</dt>
+                <dd id="weight-updated" class="text-slate-200">—</dd>
+              </div>
+            </dl>
+          </article>
+
+          <article class="card">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Status Pintu</p>
+            <p id="door-state" class="mt-3 text-2xl font-bold text-slate-300">—</p>
+            <p class="mt-1 text-sm text-slate-400">Mengikuti status solenoid</p>
+            <div class="mt-4 flex items-center gap-2 text-xs text-slate-400">
+              <span class="uppercase tracking-wide">Kunci</span>
+              <span id="door-lock" class="pill pill-muted">—</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="flex items-start justify-between gap-3">
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Solenoid / Sesi</p>
+              <span id="flow-state-badge" class="badge badge-muted">—</span>
+            </div>
+            <p id="lock-state" class="mt-3 text-2xl font-bold text-slate-300">—</p>
+            <p id="session-summary" class="mt-1 text-sm text-slate-400">Tidak ada sesi aktif</p>
+            <p id="last-command" class="mt-3 text-xs text-slate-500">Belum ada perintah</p>
+          </article>
+        </section>
+
+        <!-- OTP + kontrol -->
+        <section class="grid gap-6 lg:grid-cols-5">
+          <article class="panel lg:col-span-3">
+            <div class="panel-head">
+              <div>
+                <h2 class="text-base font-bold text-white">OTP Kurir</h2>
+                <p class="text-xs text-slate-400">Buat kode sekali pakai untuk membuka box.</p>
+              </div>
+              <span id="otp-count-badge" class="badge badge-warn">0 aktif</span>
+            </div>
+
+            <form id="otp-form" class="grid gap-3 sm:grid-cols-2">
+              <label class="field">
+                <span class="label">Nama kurir</span>
+                <input id="otp-courier-name" class="input" type="text" maxlength="80" placeholder="JNE / Budi" />
+              </label>
+              <label class="field">
+                <span class="label">Nomor WhatsApp kurir</span>
+                <input id="otp-courier-phone" class="input" type="tel" maxlength="20" placeholder="628123456789" />
+              </label>
+              <label class="field">
+                <span class="label">Masa berlaku (detik)</span>
+                <input id="otp-ttl" class="input" type="number" min="30" max="86400" step="30" value="300" />
+              </label>
+              <label class="field">
+                <span class="label">Maks. percobaan</span>
+                <input id="otp-attempts" class="input" type="number" min="1" max="10" value="3" />
+              </label>
+              <label class="flex items-center gap-2 text-sm text-slate-300 sm:col-span-2">
+                <input id="otp-send-wa" class="h-4 w-4 rounded border-slate-600 bg-slate-950 text-emerald-500 focus:ring-emerald-400/40" type="checkbox" />
+                Kirim kode ke WhatsApp kurir (jika nomor diisi)
+              </label>
+              <div class="sm:col-span-2">
+                <button id="otp-submit" class="btn btn-primary w-full sm:w-auto" type="submit">Buat OTP</button>
+              </div>
+            </form>
+
+            <div id="otp-result" class="mt-4 hidden rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wide text-emerald-300">Kode baru (hanya tampil sekali)</p>
+                  <p id="otp-code" class="mono mt-1 text-3xl font-bold tracking-[0.3em] text-white">------</p>
+                  <p id="otp-code-meta" class="mt-1 text-xs text-emerald-200/80"></p>
+                </div>
+                <button id="otp-copy-btn" class="btn btn-ghost btn-sm" type="button">Salin kode</button>
+              </div>
+            </div>
+
+            <div class="table-wrap mt-4">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Kode</th>
+                    <th>Kurir</th>
+                    <th>Kedaluwarsa</th>
+                    <th>Percobaan</th>
+                    <th>Status</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="otp-table-body">
+                  <tr><td class="empty" colspan="6">Belum ada OTP.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <div class="space-y-6 lg:col-span-2">
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="text-base font-bold text-white">Kontrol Kunci</h2>
+                  <p class="text-xs text-slate-400">Solenoid aktif LOW dengan proteksi panas.</p>
+                </div>
+              </div>
+              <div class="grid gap-2">
+                <button id="lock-btn" class="btn btn-ghost" type="button">Kunci Sekarang</button>
+                <button id="emergency-btn" class="btn btn-danger" type="button">Buka Darurat…</button>
+              </div>
+              <p class="mt-3 text-xs text-slate-500">
+                Buka darurat dicatat di log akses dengan alasan yang Anda isi.
+              </p>
+              <div id="command-status" class="mt-3 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs text-slate-400">
+                Belum ada perintah.
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="text-base font-bold text-white">Kalibrasi</h2>
+                  <p class="text-xs text-slate-400">Faktor saat ini: <span id="calibration-current" class="mono text-slate-200">—</span></p>
+                </div>
+              </div>
+
+              <form id="calibration-form" class="space-y-3">
+                <label class="field">
+                  <span class="label">Faktor kalibrasi</span>
+                  <input id="calibration-factor" class="input" type="number" min="0.0001" step="0.0001" placeholder="101.785" />
+                </label>
+                <button class="btn btn-ghost w-full" type="submit">Simpan faktor</button>
+              </form>
+
+              <form id="calibration-two-point" class="mt-4 space-y-3 border-t border-slate-800 pt-4">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Kalibrasi dua titik</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="field">
+                    <span class="label">Berat (g)</span>
+                    <input id="calibration-known" class="input" type="number" min="1" step="1" placeholder="1000" />
+                  </label>
+                  <label class="field">
+                    <span class="label">Raw ADC</span>
+                    <input id="calibration-raw" class="input" type="number" step="1" placeholder="101785" />
+                  </label>
+                </div>
+                <button class="btn btn-ghost w-full" type="submit">Hitung &amp; simpan</button>
+              </form>
+
+              <button id="tare-btn" class="btn btn-ghost mt-4 w-full" type="button">Tare timbangan</button>
+            </article>
+          </div>
+        </section>
+
+        <!-- Riwayat sesi -->
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="text-base font-bold text-white">Riwayat Sesi Paket</h2>
+              <p class="text-xs text-slate-400">20 sesi terakhir untuk device terpilih.</p>
+            </div>
+            <button id="refresh-btn" class="btn btn-ghost btn-sm" type="button">Muat ulang</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Kurir</th>
+                  <th>Berat</th>
+                  <th>Status</th>
+                  <th>Notifikasi</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="sessions-table-body">
+                <tr><td class="empty" colspan="6">Belum ada sesi paket.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Log akses -->
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="text-base font-bold text-white">Log Akses</h2>
+              <p class="text-xs text-slate-400">Percobaan buka box beserta alasannya.</p>
+            </div>
+            <span id="access-summary" class="badge badge-muted">—</span>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Device</th>
+                  <th>Hasil</th>
+                  <th>Alasan</th>
+                  <th>Kode</th>
+                  <th>Oleh</th>
+                </tr>
+              </thead>
+              <tbody id="access-table-body">
+                <tr><td class="empty" colspan="6">Belum ada log akses.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <footer class="flex flex-wrap items-center justify-between gap-2 pb-2 text-xs text-slate-500">
+        <span>Smart Package Box · backend_uas_iot</span>
+        <span id="last-update">—</span>
+      </footer>
+    </div>
+
+    <!-- ================= DIALOG: API KEY ================= -->
+    <dialog id="settings-dialog" class="dialog">
+      <form method="dialog" class="space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-white">API Key</h2>
+          <p class="text-sm text-slate-400">Disimpan di localStorage browser ini dan dikirim lewat header <span class="mono">x-api-key</span>.</p>
+        </div>
+        <label class="field">
+          <span class="label">API key</span>
+          <input id="api-key-input" class="input" type="password" autocomplete="off" placeholder="kosongkan jika API_KEY tidak diisi" />
+        </label>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button id="clear-key-btn" class="btn btn-ghost" type="button">Hapus</button>
+          <button class="btn btn-ghost" value="cancel" type="submit">Batal</button>
+          <button id="save-key-btn" class="btn btn-primary" value="save" type="submit">Simpan</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ================= DIALOG: EMERGENCY ================= -->
+    <dialog id="emergency-dialog" class="dialog">
+      <form method="dialog" class="space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-white">Buka Darurat</h2>
+          <p class="text-sm text-slate-400">Solenoid akan diberi daya. Pastikan ada petugas di lokasi box.</p>
+        </div>
+        <label class="field">
+          <span class="label">Alasan</span>
+          <input id="emergency-reason" class="input" type="text" maxlength="120" value="EMERGENCY_UNLOCK" />
+        </label>
+        <div class="flex justify-end gap-2">
+          <button class="btn btn-ghost" value="cancel" type="submit">Batal</button>
+          <button id="emergency-confirm" class="btn btn-danger" value="confirm" type="submit">Buka sekarang</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ================= DIALOG: CONFIRM ================= -->
+    <dialog id="confirm-dialog" class="dialog">
+      <form method="dialog" class="space-y-4">
+        <div>
+          <h2 id="confirm-title" class="text-lg font-bold text-white">Konfirmasi</h2>
+          <p id="confirm-message" class="text-sm text-slate-400"></p>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button class="btn btn-ghost" value="cancel" type="submit">Batal</button>
+          <button id="confirm-ok" class="btn btn-primary" value="confirm" type="submit">Lanjutkan</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border px-4 py-3 text-sm shadow-2xl"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
