@@ -24,6 +24,9 @@ cleansession true
 start_type automatic
 restart_timeout 5 30
 keepalive_interval 15
+# Jangan publish notifikasi status bridge ke Aedes remote: topik $SYS/...
+# akan ditolak ACL Aedes untuk client device. Notifikasi lokal tetap ada.
+notifications_local_only true
 bridge_protocol_version mqttv311
 
 # -------------------------------------------------------------
