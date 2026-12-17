@@ -23,7 +23,7 @@ try_private false
 cleansession true
 start_type automatic
 restart_timeout 5 30
-keepalive 15
+keepalive_interval 15
 bridge_protocol_version mqttv311
 
 # -------------------------------------------------------------
