@@ -68,8 +68,11 @@ docker compose up --build -d
 Itu saja. Service akan jalan di:
 
 - Dashboard/API: `http://localhost:3000`
-- MQTT TCP: `mqtt://localhost:1883`
-- MQTT WebSocket: `ws://localhost:8083/mqtt` (aktifkan dengan `MQTT_WS_ENABLED=true`)
+- MQTT TCP Aedes: `mqtt://127.0.0.1:1883` (loopback, dipakai bridge Mosquitto)
+- MQTT WebSocket: `ws://127.0.0.1:8083/mqtt` (aktifkan dengan `MQTT_WS_ENABLED=true`)
+
+Untuk akses ESP32 via WSS/LAN, ikuti panduan `mosquitto/README.md`: ESP32 →
+Cloudflare Tunnel → Mosquitto `127.0.0.1:9001` → bridge → Aedes loopback.
 
 Perintah berguna:
 
@@ -83,7 +86,7 @@ docker compose down -v          # stop + hapus volume sesi WhatsApp
 Catatan Docker:
 - `docker-compose.yml` sudah punya default aman untuk boot (`MQTT_USERNAME/PASSWORD`, `OTP_HASH_SECRET`). **Ganti nilai-nilai ini di `.env` sebelum diekspos ke publik.**
 - Sesi WhatsApp/Baileys disimpan di named volume `sessions_data` sehingga tetap ada saat container di-restart.
-- Port host bisa diubah lewat env: `HTTP_PORT`, `MQTT_TCP_PORT`, `MQTT_WS_PORT` (contoh: `HTTP_PORT=8080 docker compose up --build -d`).
+- Port host bisa diubah lewat env: `HTTP_PORT`, `MQTT_TCP_PORT`, `MQTT_WS_PORT` (contoh: `HTTP_PORT=8080 docker compose up --build -d`). Port MQTT Aedes/WS sengaja dibind hanya di `127.0.0.1`; port 1883 untuk LAN dipakai Mosquitto pada `192.168.1.200` (lihat `mosquitto/README.md`).
 - Jika WhatsApp diaktifkan (`WHATSAPP_ENABLED=true`), login QR/pairing dilakukan lewat log container (`docker compose logs -f app`).
 
 ### Build CSS dashboard

@@ -1,0 +1,30 @@
+# ACL minimal. Salin ke /mosquitto/config/acl .
+# User "device" dipakai ESP32 (WSS) dan klien LAN. Client id ESP32 harus
+# sama dengan deviceId agar %c mencocokkan topik miliknya sendiri.
+
+user device
+
+# Device -> broker
+topic write iot/loadcell
+topic write iot/relay/%c/state
+topic write iot/relay/%c/ack
+topic write iot/box/%c/access/request
+topic write iot/box/%c/event
+topic write iot/box/%c/status
+topic write iot/box/%c/command/ack
+
+# Broker -> device
+topic read iot/loadcell/ack/#
+topic read iot/loadcell/latest/#
+topic read iot/relay/%c/set
+topic read iot/box/%c/access/result
+topic read iot/box/%c/command
+
+# Status bridge (untuk validasi poin 7)
+topic read $SYS/#
+
+# Catatan: koneksi bridge lokal Mosquitto adalah context->bridge dan bypass
+# ACL bawaan, jadi tidak perlu user "bridge". Jika suatu hari memakai plugin
+# auth/dynamic security, tambahkan user tersebut di sini dan di passwd.
+# user bridge
+# topic readwrite iot/#

@@ -1,0 +1,17 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.23
+    container_name: mosquitto-wss
+    restart: unless-stopped
+    init: true
+
+    # Target deployment adalah Ubuntu 192.168.1.200. Host network dipakai supaya:
+    # - listener WS bisa bind 127.0.0.1:9001 di host (untuk Cloudflare Tunnel)
+    # - bridge bisa menjangkau Aedes di 127.0.0.1:1883
+    # Tidak ada `ports:` di sini; 9001 tidak dipublish ke internet/router.
+    network_mode: host
+
+    volumes:
+      - ./config:/mosquitto/config:ro
+      - ./data:/mosquitto/data
+      - ./log:/mosquitto/log

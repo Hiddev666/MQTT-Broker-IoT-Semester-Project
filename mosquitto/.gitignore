@@ -1,0 +1,10 @@
+# Rahasia / file runtime Mosquitto
+config/passwd
+config/acl
+config/conf.d/bridge.conf
+
+# Data & log persistence
+data/*
+log/*
+!data/.gitkeep
+!log/.gitkeep

@@ -1,0 +1,56 @@
+# =============================================================
+# Mosquitto -> Aedes bridge. Salin ke config/conf.d/bridge.conf
+# lalu isi password. File aslinya masuk .gitignore.
+#
+# Client id remote = MQTT_DEVICE_ID firmware supaya ACL Aedes
+# mengizinkan publish/subscribe topik milik device ini.
+# =============================================================
+connection aedes-backend
+address 127.0.0.1:1883
+
+remote_clientid esp32-package-box-01
+local_clientid mosquitto-bridge-local
+
+# Sama dengan MQTT_USERNAME / MQTT_PASSWORD di backend .env
+remote_username device
+remote_password GANTI_PASSWORD_AEDES
+
+# Catatan: local_username/local_password hanya dipakai oleh plugin auth.
+# Dengan password_file + acl_file bawaan, koneksi bridge lokal bypass ACL,
+# sehingga tidak perlu membuat user "bridge" terpisah.
+
+try_private false
+cleansession true
+start_type automatic
+restart_timeout 5 30
+keepalive 15
+bridge_protocol_version mqttv311
+
+# -------------------------------------------------------------
+# device -> backend (Mosquitto lokal -> Aedes remote)
+# -------------------------------------------------------------
+topic iot/loadcell out 1
+topic iot/relay/+/state out 1
+topic iot/relay/+/ack out 1
+topic iot/box/+/access/request out 1
+topic iot/box/+/event out 1
+topic iot/box/+/status out 1
+topic iot/box/+/command/ack out 1
+
+# -------------------------------------------------------------
+# backend -> device (Aedes remote -> Mosquitto lokal)
+#
+# Relay/box WAJIB eksplisit per deviceId. ACL Aedes menolak "+" pada
+# level deviceId (parseRelayTopic/parseBoxTopic hanya menerima
+# [A-Za-z0-9_.:-]). Untuk box lain, buat blok connection terpisah
+# dengan remote_clientid = deviceId tersebut.
+# -------------------------------------------------------------
+topic iot/loadcell/ack/+ in 1
+topic iot/loadcell/latest/+ in 1
+topic iot/relay/esp32-package-box-01/set in 1
+topic iot/box/esp32-package-box-01/access/result in 1
+topic iot/box/esp32-package-box-01/command in 1
+
+# iot/whatsapp/status sengaja tidak di-subscribe: acl.js tidak mengizinkan
+# client non-admin membaca topik WhatsApp. Aktifkan hanya via bridge admin
+# terpisah (remote_clientid/remote_username berprefiks admin-) bila diperlukan.

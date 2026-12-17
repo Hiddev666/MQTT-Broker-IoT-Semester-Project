@@ -28,8 +28,11 @@ services:
       OTP_HASH_SECRET: ${OTP_HASH_SECRET:-change-me-to-a-long-random-string}
     ports:
       - "${HTTP_PORT:-3000}:3000"        # HTTP API + dashboard
-      - "${MQTT_TCP_PORT:-1883}:1883"    # MQTT TCP
-      - "${MQTT_WS_PORT:-8083}:8083"     # MQTT over WebSocket (optional)
+      # Aedes kini hanya dipakai internal oleh Mosquitto bridge.
+      # Port 1883 LAN dipakai Mosquitto pada 192.168.1.200, jadi Aedes tetap
+      # dibatasi loopback. Jangan bind 0.0.0.0 di sini.
+      - "127.0.0.1:${MQTT_TCP_PORT:-1883}:1883"  # MQTT TCP (bridge-only)
+      - "127.0.0.1:${MQTT_WS_PORT:-8083}:8083"   # MQTT over WebSocket (opsional, lokal)
     volumes:
       # Persist WhatsApp/Baileys auth state across container restarts
       - sessions_data:/app/sessions
